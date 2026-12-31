@@ -232,6 +232,7 @@ Run the checks with `go vet ./... && go test ./...`.
 - Paid plans last one month and are renewed by a new payment. There is no automatic card renewal.
 - The Docker files are provided as a starting point and were not run in the release checks.
 - Stripe and email need your own accounts and keys. Test them with your credentials before launch.
+- No real language model was tried. The button for shorter summaries was tested with a stand-in that speaks the same protocol.
 - The terms and privacy pages are templates and need legal review.
 
 ## License
