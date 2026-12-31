@@ -1,0 +1,31 @@
+{{define "glyph"}}<svg class="gl g-{{.}}" viewBox="0 0 48 48" aria-hidden="true">{{if eq . "works"}}<path d="M24 8v31M24 39 11 26M24 39 37 26"/>{{else if eq . "starting"}}<path d="M24 14v20M24 34l-8-8M24 34l8-8"/>{{else if eq . "waits"}}<path d="M14 17c0-11 20-11 20 0 0 8-10 7-10 15M24 40v.1"/>{{else if eq . "stuck"}}<path d="M24 8v22M24 39v.1"/>{{else if eq . "quiet"}}<path d="M10 25v.1M17 25v.1M24 25v.1M31 25v.1M38 25v.1"/>{{else if eq . "away"}}<path d="M9 9l30 30M9 24c5-7 25-7 30 0M16 32c3-4 13-4 16 0"/>{{else if eq . "ended"}}<path d="M9 25l10 11 20-24"/>{{else if eq . "stopped"}}<path d="M13 13h22v22H13z"/>{{else}}<path d="M10 10l28 28M38 10 10 38"/>{{end}}</svg>{{end}}
+{{define "sname"}}{{if eq . "waits"}}Waits for you{{else if eq . "stuck"}}Stuck{{else if eq . "failed"}}Failed{{else if eq . "lost"}}Lost{{else if eq . "away"}}No contact{{else if eq . "quiet"}}Quiet{{else if eq . "works"}}At work{{else if eq . "starting"}}Starting{{else if eq . "ended"}}Ready{{else}}Stopped{{end}}{{end}}
+{{define "st"}}<span class="st s-{{.}}">{{template "sname" .}}</span>{{end}}
+{{define "tst"}}<span class="st {{if eq . "running"}}s-works{{else if eq . "review"}}s-ended{{else if eq . "failed"}}s-failed{{end}}">{{if eq . "held"}}Held{{else if eq . "waiting"}}Waiting{{else if eq . "running"}}At work{{else if eq . "review"}}To look at{{else if eq . "failed"}}Not finished{{else}}Done{{end}}</span>{{end}}
+{{define "line"}}<p>{{range .}}<span{{with .C}} class="{{range split . ""}}{{.}} {{end}}"{{end}}{{if or .F .B}} style="{{with .F}}color:{{.}};{{end}}{{with .B}}background:{{.}}{{end}}"{{end}}>{{.T}}</span>{{end}}</p>{{end}}
+{{define "tiles"}}<div class="board">{{.Sign}}<span class="hp" role="status">{{.SignText}}</span>{{if .C.Can "editor"}}<form method="post" action="/app/hold" class="row"><input type="hidden" name="hold" value="{{if .Hold}}0{{else}}1{{end}}"><button class="btn small">{{if .Hold}}Let tasks start{{else}}Hold new starts{{end}}</button><button class="btn small bad" formaction="/app/stop-all" data-confirm="Stop all agents of this workspace?">Stop all</button></form>{{end}}</div>
+<div class="facts">{{range .Machines}}<span><i class="dot{{if or .away (eq (.I "seen_at") 0)}} off{{end}}"></i>{{.name}} <b>{{.busy}} of {{.Places}}</b></span>{{end}}<span>waiting on the board <b>{{.Waiting}}</b></span><span>started today (UTC) <b>{{.Today}}</b></span><span>cost of these <b>{{.Cost}}</b></span></div>
+{{if .Tiles}}<div class="wall">{{range .Tiles}}<a class="tile w-{{.state}}" href="/app/lanes/{{.id}}"><header>{{template "glyph" .S "state"}}<div><h3 dir="auto">{{.title}}</h3><small>{{template "sname" .S "state"}} · {{ago .state_at}}</small></div></header>{{with .S "why"}}<p class="why" dir="auto">{{.}}</p>{{end}}<div class="mini" aria-hidden="true">{{range .Lines}}<span>{{.}}</span>{{end}}</div><footer><span>{{.agent}} on {{.project}}</span><span>{{.machine}}</span>{{if .Files}}<span>{{.Files}} file{{if ne .Files 1}}s{{end}} changed</span>{{end}}{{if .Clash}}<span class="clash">also changes {{.Clash}}: number {{.ClashID}}</span>{{end}}</footer></a>{{end}}</div>{{else}}<div class="card"><h2 class="h0">No agent is at work</h2>{{if .Machines}}<p>Put a task on the board. The next free place takes it.</p>{{if .C.Can "editor"}}<a class="btn" href="/app/tasks/add">New task</a>{{end}}{{else}}<p>Add a machine first. A small program there starts your agents and shows them here.</p>{{if .C.Can "manager"}}<a class="btn" href="/app/machines/add">Add a machine</a>{{end}}{{end}}</div>{{end}}{{end}}
+{{define "extradocs"}}<h2>Put a task on the board</h2><pre>curl -X POST "{{.Base}}/api/v1/tasks" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"title": "Check line 14 again", "project": "timetable", "agent": "times",
+       "text": "Times in a row must not run backwards.", "cost_limit": 0.5}'</pre><p>The answer is <code>201</code> with the task. <code>project</code> and <code>agent</code> are names from the file of a machine. <code>priority</code> is 0, 1 or 2. <code>needs</code> is a list of tasks that have to be done first. With <code>"held": true</code> it waits until somebody lets it go.</p>
+<h2>Follow agents</h2><pre>curl "{{.Base}}/api/v1/agents?state=waits" \
+  -H "Authorization: Bearer $API_KEY"
+
+curl "{{.Base}}/api/v1/agents/1" \
+  -H "Authorization: Bearer $API_KEY"
+
+curl "{{.Base}}/api/v1/agents/1/text" \
+  -H "Authorization: Bearer $API_KEY"</pre><p>A state is <code>starting</code>, <code>works</code>, <code>waits</code>, <code>stuck</code>, <code>quiet</code>, <code>away</code>, <code>ended</code>, <code>failed</code>, <code>stopped</code> or <code>lost</code>. The text is what the terminal shows, with what has scrolled away and without colours.</p>
+<h2>Tasks, machines, stop</h2><pre>curl "{{.Base}}/api/v1/tasks?status=waiting" \
+  -H "Authorization: Bearer $API_KEY"
+
+curl "{{.Base}}/api/v1/machines" \
+  -H "Authorization: Bearer $API_KEY"
+
+curl -X POST "{{.Base}}/api/v1/agents/AGENT_ID/stop" \
+  -H "Authorization: Bearer $API_KEY"</pre><p>There is no address for typing into an agent, for merging or for putting a folder away. A person does that in the browser.</p>
+<h2>The signature of an alarm</h2><p>A webhook gets JSON with <code>event</code>, <code>text</code>, <code>agent</code>, <code>name</code>, <code>project</code>, <code>title</code>, <code>url</code> and <code>at</code>. The header <code>Gantry-Signature</code> looks like <code>t=1790000000,v1=…</code>. The second part is the HMAC-SHA256 of the time, a dot and the body, made with your key. Compare it, and refuse old times. The header <code>Gantry-Delivery</code> stays the same when a message is sent again.</p>
+<h2>The machines</h2><p>Runners use addresses below <code>/api/v1/machine/</code> with keys of their own. API keys do not work there, and machine keys do not work here. The messages are described in <code>internal/wire/wire.go</code>.</p>{{end}}

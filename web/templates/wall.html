@@ -1,0 +1,2 @@
+{{define "page"}}{{if .Part}}<div id="wall">{{template "tiles" .}}</div>{{else}}{{template "apptop" .}}<div class="tools"><p class="note" style="margin:0">What needs you comes first. <a href="/app/rules">How the states are found</a></p>{{if .C.Can "editor"}}<a class="btn" href="/app/tasks/add">New task</a>{{end}}</div><div id="wall">{{template "tiles" .}}</div><script src="/static/gantry.js" defer></script>
+{{template "append" .}}{{end}}{{end}}

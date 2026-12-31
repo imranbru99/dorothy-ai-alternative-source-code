@@ -1,0 +1,7 @@
+{{define "page"}}{{template "apptop" .}}{{if .Key}}<section class="card wide secret"><h2 class="h0">The key of {{.Name}}</h2><p>Copy it now. It is shown only once.</p><input readonly value="{{.Key}}" aria-label="Key"></section>
+<section class="card wide"><h2 class="h0">On the machine</h2><ol><li><p>Build the runner. It is one file.</p><pre>git clone {{.Brand.Repo}}
+cd dorothy-ai-alternative-source-code
+go build -o ~/.local/bin/gantry ./cmd/gantry</pre></li><li><p>Make its file, and put the key next to it. The key should not stand in your shell history, so use an editor.</p><pre>mkdir -p ~/gantry &amp;&amp; cd ~/gantry
+gantry init {{.Server}}
+umask 077 &amp;&amp; nano gantry.key</pre></li><li><p>Write your repositories and the commands of your agents into <code>gantry.json</code>, then look at what the control room will learn.</p><pre>gantry check</pre></li><li><p>Connect.</p><pre>gantry run</pre></li></ol><a class="btn" href="/app/machines">Machines</a></section>{{else}}<form method="post" action="/app/machines" class="card form wide"><label>Name of the machine<input name="name" maxlength="60" required placeholder="workbench"></label><small class="help">You get a key for it. Every machine has its own, so that you can remove one without the others.</small><button class="btn">Create the key</button></form>{{end}}
+{{template "append" .}}{{end}}
