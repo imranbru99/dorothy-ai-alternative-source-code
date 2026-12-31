@@ -250,3 +250,28 @@ func TestPlacesAreTheMachinesOwn(t *testing.T) {
 		}
 	}
 }
+
+// The practice machines promise that their agents end with them, also one that is just being started.
+func TestTheEndReachesAnAgentThatIsBeingStarted(t *testing.T) {
+	for i := range 12 {
+		r, stop, d := setup(t, `echo $$ >"$(dirname "$0")/pid"; sleep 60`)
+		r.order(start(1, 7))
+		for range 400 { // the order has arrived
+			r.mu.Lock()
+			n := len(r.give)
+			r.mu.Unlock()
+			if n == 0 {
+				break
+			}
+			time.Sleep(time.Millisecond)
+		}
+		time.Sleep(time.Duration(i*6) * time.Millisecond)
+		stop()
+		dir := filepath.Join(d, "work", "lanes", "7")
+		time.Sleep(300 * time.Millisecond)
+		if hold.Alive(dir) {
+			_ = hold.Tell(dir, hold.Message{Stop: true})
+			t.Fatalf("after %d ms the agent goes on without its runner", i*6)
+		}
+	}
+}

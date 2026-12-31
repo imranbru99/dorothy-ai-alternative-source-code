@@ -174,6 +174,7 @@ func Run(cx context.Context, c *Config, o Options) error {
 		case <-cx.Done():
 			n := r.running()
 			if o.With {
+				wg.Wait() // no order comes after this
 				r.stopAll()
 			} else if n > 0 {
 				r.say("the runner ends; %d agents go on. Start it again to see them, or stop them with: gantry stop all", n)
@@ -220,12 +221,22 @@ func (r *runner) running() (n int) {
 	return n
 }
 
+// stopAll ends every agent, also those that are just being started.
 func (r *runner) stopAll() {
-	for _, l := range r.all() {
-		_ = hold.Tell(l.dir, hold.Message{Stop: true})
-	}
-	for range 200 {
-		if !slices.ContainsFunc(r.all(), func(l *lane) bool { return hold.Alive(l.dir) }) {
+	told := map[int64]bool{}
+	for range 600 {
+		busy := false
+		for _, l := range r.all() {
+			if l.starting.Load() {
+				busy = true
+			} else if hold.Alive(l.dir) {
+				busy = true
+				if !told[l.ID] {
+					told[l.ID] = hold.Tell(l.dir, hold.Message{Stop: true}) == nil
+				}
+			}
+		}
+		if !busy {
 			return
 		}
 		time.Sleep(50 * time.Millisecond)
